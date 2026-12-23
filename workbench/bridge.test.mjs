@@ -1,7 +1,8 @@
 import * as NodeTest from "node:test";
 import * as NodeAssert from "node:assert/strict";
 import { projects, sessionTarget, suggest } from "./projects.mjs";
-import { validPlan, sendTask } from "./bridge.mjs";
+import { parseAdvice } from "./assistant.mjs";
+import { calendarDraft, validPlan, sendTask } from "./bridge.mjs";
 import { connectors } from "./connectors.mjs";
 import * as NodeCrypto from "node:crypto";
 
@@ -121,3 +122,28 @@ NodeTest.test(
     NodeAssert.ok(unavailable.every((x) => x.status === "Not configured"));
   },
 );
+
+NodeTest.test("Calendar drafts preserve dates, private text and midnight rollover", () => {
+  const text = "A&B #1 / café + 日本語";
+  const draft = new URL(calendarDraft({ date: "2028-02-29", time: "", text }));
+  NodeAssert.equal(draft.origin, "https://calendar.google.com");
+  NodeAssert.equal(draft.searchParams.get("dates"), "20280229/20280301");
+  NodeAssert.equal(draft.searchParams.get("details"), text);
+  NodeAssert.equal(draft.searchParams.get("text"), "Personal reminder");
+  NodeAssert.equal(draft.searchParams.get("trp"), "false");
+  NodeAssert.equal(draft.searchParams.get("visibility"), "private");
+  const timed = new URL(calendarDraft({ date: "2026-12-31", time: "23:55", text }));
+  NodeAssert.equal(timed.searchParams.get("dates"), "20261231T235500/20270101T001000");
+});
+NodeTest.test("Astra outputs are limited to three distinct, usable goals", () => {
+  NodeAssert.throws(() => parseAdvice('{"actions": ["missing summary"]}'));
+  NodeAssert.deepEqual(
+    parseAdvice(
+      JSON.stringify({
+        summary: "  Try this  ",
+        actions: [42, null, "  ", "a".repeat(501), " One", "One", "Two", "Three", "Four"],
+      }),
+    ),
+    { summary: "Try this", actions: ["One", "Two", "Three"] },
+  );
+});

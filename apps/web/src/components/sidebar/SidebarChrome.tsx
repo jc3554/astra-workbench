@@ -53,6 +53,26 @@ import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
+export function WorkbenchNavigation() {
+  const active = useLocation({ select: (location) => location.pathname === "/planner" });
+  const { isMobile, setOpenMobile } = useSidebarMobile();
+  return (
+    <SidebarMenuButton
+      isActive={active}
+      className="mb-1"
+      render={<Link to="/planner" />}
+      onClick={() => {
+        if (isMobile) setOpenMobile(false);
+      }}
+    >
+      <CalendarCheckIcon />
+      <span>
+        <T>Workbench</T>
+      </span>
+    </SidebarMenuButton>
+  );
+}
+
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   isElectron,
 }: {
@@ -315,16 +335,6 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             label={gt`Settings`}
             onClick={handleSettingsClick}
           />
-          {window.desktopBridge && (
-            <SidebarUtilityItem
-              icon={<CalendarCheckIcon />}
-              label={gt`Daily planner`}
-              onClick={() => {
-                closeMobileSidebar();
-                void navigate({ to: "/planner" });
-              }}
-            />
-          )}
           {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
             <SidebarUtilityItem
               icon={<PullRequestGlyph.pullRequest />}

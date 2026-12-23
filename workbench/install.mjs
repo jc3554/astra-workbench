@@ -11,6 +11,12 @@ const dist = NodePath.join(home, "desktop");
 const staging = dist + ".staging";
 NodeFS.rmSync(staging, { force: true, recursive: true });
 NodeFS.cpSync(source, staging, { recursive: true });
+// Only this installed custom frontend should take over the desktop landing page.
+const entry = NodePath.join(staging, "index.html");
+NodeFS.writeFileSync(
+  entry,
+  NodeFS.readFileSync(entry, "utf8").replace("<html ", "<html data-astra-workbench "),
+);
 if (NodeFS.existsSync(NodePath.join(dist, "astra-local.json")))
   NodeFS.cpSync(
     NodePath.join(dist, "astra-local.json"),

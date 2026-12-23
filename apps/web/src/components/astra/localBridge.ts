@@ -64,13 +64,26 @@ async function localToken() {
   return sessionStorage.getItem(key);
 }
 export async function request<T>(path: string, data: unknown = {}): Promise<T> {
+  // The per-user launcher can come up a few seconds after Electron. Only retry reads.
+  if (location.protocol === "t3code:" && (path === "/state" || path === "/connections")) {
+    for (const delay of [300, 600, 1100, 1900, 2500]) {
+      try {
+        return await post<T>(path, data);
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, delay));
+      }
+    }
+  }
+  return post<T>(path, data);
+}
+async function post<T>(path: string, data: unknown): Promise<T> {
   const token = await localToken();
   if (!token) throw Error("Use the Astra launcher to open this page.");
   const r = await fetch(api + path, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
     body: JSON.stringify(data),
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(path === "/assistant" ? 120000 : 30000),
     redirect: "error",
   });
   const result = await r.json();

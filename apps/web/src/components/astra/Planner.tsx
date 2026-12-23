@@ -23,11 +23,13 @@ import {
   Play,
   Plus,
   RefreshCw,
+  CalendarPlus,
   Bot,
   Upload,
   UserRound,
   X,
 } from "lucide-react";
+import { Assistant, dayBrief, priority, type Advice } from "./Assistant";
 import { Button } from "../ui/button";
 import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import { cn, randomUUID } from "../../lib/utils";
@@ -62,6 +64,7 @@ type Overlay =
   | { type: "section"; id: string; name: string }
   | { type: "sessions"; focus?: string }
   | { type: "connections" }
+  | { type: "assistant"; text: string; date: string }
   | { type: "import"; plan: Plan };
 const sourceOf = (s: Session) => "project-" + s.key;
 function Status({ row }: { row: Session }) {
@@ -126,7 +129,9 @@ export function Planner({ desktop }: { desktop: boolean }) {
   const [overlay, setOverlay] = useState<Overlay>();
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [advice, setAdvice] = useState<{ date: string; result: Advice }>();
   const [sent, setSent] = useState<string[]>([]);
   const [hidden, setHidden] = useState<string[]>(() =>
     JSON.parse(localStorage.getItem("astra.hidden") ?? "[]"),
@@ -142,16 +147,19 @@ export function Planner({ desktop }: { desktop: boolean }) {
     const serial = ++seq.current;
     try {
       const state = await request<Snapshot>("/state");
-      if (serial === seq.current) setSnapshot(state);
-    } catch (e) {
-      if (serial === seq.current) report(e);
+      if (serial === seq.current) {
+        setSnapshot(state);
+        setOffline(false);
+      }
+    } catch {
+      if (serial === seq.current) setOffline(true);
     }
   }
   async function connections(force = false) {
     try {
       setFeed(await request<Feed>("/connections", { force }));
     } catch (e) {
-      report(e);
+      if (force) report(e);
     }
   }
   const pollState = useEffectEvent(refresh);
@@ -187,7 +195,7 @@ export function Planner({ desktop }: { desktop: boolean }) {
     }
     setBusy(false);
   }
-  function save(next: Plan, afterSave?: () => void) {
+  function save(next: Plan, afterSave?: () => void, keepSheet = false) {
     void action(async () => {
       const result = await request<Pick<Snapshot, "revision" | "plan">>("/plan", {
         plan: next,
@@ -196,7 +204,7 @@ export function Planner({ desktop }: { desktop: boolean }) {
       afterSave?.();
       seq.current++;
       setSnapshot((v) => v && { ...v, ...result });
-      setOverlay(undefined);
+      if (!keepSheet) setOverlay(undefined);
     });
   }
   if (!snapshot || !plan)
@@ -204,11 +212,11 @@ export function Planner({ desktop }: { desktop: boolean }) {
       <div className="m-auto space-y-3 p-6 text-center">
         <Layers className="mx-auto" />
         <h2 className="font-medium">
-          {error ? gt`Start the Astra launcher to connect` : gt`Opening your day…`}
+          {offline ? gt`Waiting for the Astra service` : gt`Opening your day…`}
         </h2>
-        {error && (
+        {offline && (
           <>
-            <p className={muted}>{error}</p>
+            <p className={muted}>{gt`Retrying automatically. You can keep using your chats.`}</p>
             <Button
               variant="outline"
               onClick={() => {
@@ -240,7 +248,10 @@ export function Planner({ desktop }: { desktop: boolean }) {
   const percent = goals.length ? Math.round((complete * 100) / goals.length) : 0;
   const work = sections.find((s) => s.id === "work")?.id ?? sections[0]!.id;
   const added = (source: string) => goals.some((b) => b.source === source);
-  const suggestions = rows.filter(
+  const ordered = [...rows].sort((a, b) => priority(a) - priority(b));
+  const blocked = ordered.filter((r) => priority(r) < 3);
+  const running = rows.filter((r) => ["running", "queued", "starting"].includes(r.status));
+  const suggestions = ordered.filter(
     (r) => r.suggestion && !added(sourceOf(r)) && !hidden.includes(date + r.id + r.runId),
   );
   const notion = feed?.links.find((f) => f.name === notionProvider);
@@ -374,7 +385,7 @@ export function Planner({ desktop }: { desktop: boolean }) {
   });
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-background text-sm text-foreground">
-      <WorkspacePageContainer width="expanded" className="gap-5">
+      <WorkspacePageContainer width="readable" className="gap-5">
         <div className="flex flex-wrap items-center gap-2">
           {!desktop && (
             <span className="mr-auto flex items-center gap-2 font-semibold">
@@ -402,6 +413,12 @@ export function Planner({ desktop }: { desktop: boolean }) {
           </Button>
         </div>
         {!overlay && message}
+        {offline && (
+          <p
+            role="status"
+            className="text-warning"
+          >{gt`Astra is reconnecting. Showing the last saved plan.`}</p>
+        )}
         {due.map((t) => (
           <button
             type="button"
@@ -450,9 +467,9 @@ export function Planner({ desktop }: { desktop: boolean }) {
             </Button>
           </div>
         </div>
-        <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.45fr)_minmax(310px,1fr)]">
+        <div className="flex min-w-0 flex-col gap-6">
           <section className="min-w-0 space-y-6">
-            <div className="flex items-center gap-4 rounded-2xl border bg-gradient-to-r from-primary/10 to-transparent p-4">
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl border bg-gradient-to-r from-primary/10 to-transparent p-4">
               <div
                 style={{
                   background: "conic-gradient(var(--primary) " + percent + "%,var(--border) 0)",
@@ -469,17 +486,117 @@ export function Planner({ desktop }: { desktop: boolean }) {
                   {gt`${{ complete }} of ${{ count: goals.length }} completed`}{" "}
                 </div>
               </div>
-              <Button
-                size="sm"
-                className="ml-auto"
-                onClick={() =>
-                  setOverlay({ type: "edit", task: blank(date, sections[0]!.id, "goal") })
-                }
-              >
-                <Plus />
-                {gt`Goal`}{" "}
-              </Button>
+              <div className="ml-auto flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setOverlay({ type: "edit", task: blank(date, sections[0]!.id, "goal") })
+                  }
+                >
+                  <Plus />
+                  {gt`Goal`}{" "}
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    setOverlay({ type: "assistant", date, text: dayBrief(date, goals, ordered) })
+                  }
+                >
+                  <Bot /> {gt`Plan with Astra`}
+                </Button>
+              </div>
+              <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3 text-xs text-muted-foreground">
+                <button
+                  type="button"
+                  className="flex items-center gap-1.5 hover:text-foreground"
+                  onClick={() => setOverlay({ type: "sessions" })}
+                >
+                  <Activity className="size-3.5" /> {gt`${{ count: running.length }} active`}
+                </button>
+                {blocked.length > 0 && (
+                  <button
+                    type="button"
+                    className="flex min-w-0 flex-1 items-center gap-1.5 hover:text-foreground"
+                    onClick={() => setOverlay({ type: "sessions", focus: blocked[0]!.id })}
+                  >
+                    <i className="size-1.5 shrink-0 rounded-full bg-warning" />
+                    <span className="shrink-0">
+                      {blocked.length === 1
+                        ? gt`1 needs attention`
+                        : gt`${{ count: blocked.length }} need attention`}
+                    </span>
+                    <span className="hidden truncate sm:inline">{blocked[0]!.title}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="ml-auto flex items-center gap-1 hover:text-foreground"
+                  onClick={() =>
+                    document.getElementById("astra-suggestions")?.scrollIntoView({ block: "start" })
+                  }
+                >
+                  {suggestions.length === 1
+                    ? gt`1 suggestion`
+                    : gt`${{ count: suggestions.length }} suggestions`}{" "}
+                  <ArrowDown className="size-3" />
+                </button>
+              </div>
             </div>
+            <section className={outline}>
+              <div className="flex items-center gap-2 font-medium">
+                <Bell className="size-4 text-warning" />
+                {gt`Keep in mind`}{" "}
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  className="ml-auto"
+                  aria-label={gt`Add reminder`}
+                  onClick={() =>
+                    setOverlay({ type: "edit", task: blank(date, sections[0]!.id, "reminder") })
+                  }
+                >
+                  <Plus />
+                </Button>
+              </div>
+              {!pins.length && <p className={muted}>{gt`Pin a note or set an in-app reminder.`}</p>}
+              {pins.map((t) => (
+                <div className="mt-2 flex flex-wrap items-center gap-2 border-t pt-2" key={t.id}>
+                  <input
+                    aria-label={gt`Acknowledge`}
+                    type="checkbox"
+                    checked={t.done}
+                    onChange={() => change({ ...t, done: !t.done })}
+                  />
+                  <button
+                    type="button"
+                    className={cn(
+                      "min-w-32 flex-1 text-left wrap-anywhere",
+                      t.done && "line-through opacity-60",
+                    )}
+                    onClick={() => setOverlay({ type: "edit", task: t })}
+                  >
+                    {t.time || gt`All day`} · {t.text}
+                  </button>
+                  <Button
+                    size="compact"
+                    variant="outline"
+                    disabled={busy}
+                    title={gt`Open a Google Calendar draft with the reminder in its description.`}
+                    onClick={() =>
+                      void action(async () => {
+                        await request("/calendar", { id: t.id, revision: snapshot.revision });
+                        setNotice(
+                          gt`Google Calendar draft opened. Check the account, privacy and free time, then click Save.`,
+                        );
+                      })
+                    }
+                  >
+                    <CalendarPlus /> {gt`Add to Calendar`}
+                  </Button>
+                </div>
+              ))}
+            </section>
             {sections.map((section) => {
               const list = goals.filter((b) => b.section === section.id);
               const Icon =
@@ -621,8 +738,8 @@ export function Planner({ desktop }: { desktop: boolean }) {
               {gt`New section`}{" "}
             </Button>
           </section>
-          <aside className="min-w-0 space-y-4">
-            <section className={outline}>
+          <div className="min-w-0 space-y-4">
+            <section id="astra-suggestions" className={outline}>
               <div className="flex items-center gap-2 font-medium">
                 <Bot className="size-4 text-primary" />
                 {gt`From your projects`}
@@ -704,41 +821,6 @@ export function Planner({ desktop }: { desktop: boolean }) {
                 </Button>
               )}
             </section>
-            <section className={outline}>
-              <div className="flex items-center gap-2 font-medium">
-                <Bell className="size-4 text-warning" />
-                {gt`Keep in mind`}{" "}
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  className="ml-auto"
-                  aria-label={gt`Add reminder`}
-                  onClick={() =>
-                    setOverlay({ type: "edit", task: blank(date, sections[0]!.id, "reminder") })
-                  }
-                >
-                  <Plus />
-                </Button>
-              </div>
-              {!pins.length && <p className={muted}>{gt`Pin a note or set an in-app reminder.`}</p>}
-              {pins.map((t) => (
-                <div className="mt-2 flex items-center gap-2" key={t.id}>
-                  <input
-                    aria-label={gt`Acknowledge`}
-                    type="checkbox"
-                    checked={t.done}
-                    onChange={() => change({ ...t, done: !t.done })}
-                  />
-                  <button
-                    type="button"
-                    className={cn("text-left wrap-anywhere", t.done && "line-through opacity-60")}
-                    onClick={() => setOverlay({ type: "edit", task: t })}
-                  >
-                    {t.time || gt`All day`} · {t.text}
-                  </button>
-                </div>
-              ))}
-            </section>
             {notion?.tasks && (
               <section className={outline}>
                 <h2 className="font-medium">{gt`Notion inbox`}</h2>
@@ -784,7 +866,7 @@ export function Planner({ desktop }: { desktop: boolean }) {
                 })}
               </section>
             )}
-          </aside>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 border-t pt-3">
           <span className={cn(muted, "mr-auto")}>
@@ -832,27 +914,54 @@ export function Planner({ desktop }: { desktop: boolean }) {
       {overlay && (
         <Sheet
           title={
-            overlay.type === "sessions"
-              ? gt`Project sessions`
-              : overlay.type === "connections"
-                ? gt`Connections`
-                : overlay.type === "send"
-                  ? gt`Review agent task`
-                  : overlay.type === "import"
-                    ? gt`Import planner`
-                    : overlay.type === "section"
-                      ? gt`Planner section`
-                      : edit?.kind === "goal"
-                        ? editing
-                          ? gt`Edit goal`
-                          : gt`New goal`
-                        : editing
-                          ? gt`Edit reminder`
-                          : gt`New reminder`
+            overlay.type === "assistant"
+              ? gt`Plan with Astra`
+              : overlay.type === "sessions"
+                ? gt`Project sessions`
+                : overlay.type === "connections"
+                  ? gt`Connections`
+                  : overlay.type === "send"
+                    ? gt`Review agent task`
+                    : overlay.type === "import"
+                      ? gt`Import planner`
+                      : overlay.type === "section"
+                        ? gt`Planner section`
+                        : edit?.kind === "goal"
+                          ? editing
+                            ? gt`Edit goal`
+                            : gt`New goal`
+                          : editing
+                            ? gt`Edit reminder`
+                            : gt`New reminder`
           }
           close={close}
         >
           {message}
+          {overlay.type === "assistant" && (
+            <Assistant
+              sections={sections}
+              initialText={overlay.text}
+              run={action}
+              busy={busy}
+              reply={advice?.date === overlay.date ? advice.result : undefined}
+              setReply={(result) => setAdvice({ date: overlay.date, result })}
+              added={(text) =>
+                plan.blocks.some(
+                  (b) => b.date === overlay.date && b.kind === "goal" && b.text === text,
+                )
+              }
+              add={(text, section) =>
+                save(
+                  {
+                    ...plan,
+                    blocks: [...plan.blocks, blank(overlay.date, section, "goal", text, "astra")],
+                  },
+                  undefined,
+                  true,
+                )
+              }
+            />
+          )}
           {overlay.type === "sessions" && (
             <div className="space-y-4">
               <Button
@@ -866,7 +975,7 @@ export function Planner({ desktop }: { desktop: boolean }) {
               >
                 {gt`Mission control & project memory`} <ArrowUpRight />
               </Button>
-              {rows
+              {ordered
                 .filter((r) => !overlay.focus || overlay.focus === r.id)
                 .map((r) => (
                   <div className="space-y-1.5 border-b pb-4 wrap-anywhere" key={r.id}>

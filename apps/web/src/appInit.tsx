@@ -286,6 +286,17 @@ export function startAppServices(): AppRouter {
   // Ahead of the history: the provider auth code must leave the address before anything reads it.
   startProviderAuthDelivery();
 
+  // A fresh desktop window opens Workbench. Preserve deep links and in-app New Thread navigation.
+  if (
+    isElectron &&
+    document.documentElement.hasAttribute("data-astra-workbench") &&
+    window.location.protocol === "t3code:" &&
+    !window.location.search &&
+    ["", "#", "#/"].includes(window.location.hash)
+  ) {
+    window.history.replaceState(window.history.state, "", "#/planner");
+  }
+
   // Electron loads the app from a file-backed shell, so hash history avoids path resolution issues.
   const router = getRouter(isElectron ? createHashHistory() : createBrowserHistory());
 

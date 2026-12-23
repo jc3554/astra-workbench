@@ -8,11 +8,11 @@ import { Planner } from "../components/astra/Planner";
 export const Route = createFileRoute("/_chat/planner")({ component: PlannerRoute });
 function PlannerRoute() {
   return (
-    <SidebarInset className="h-dvh min-h-0 overflow-hidden">
+    <SidebarInset role="main" className="h-dvh min-h-0 overflow-hidden">
       <WorkspacePageHeader electron={isElectron} className="border-b">
         <SidebarTrigger />
         <h1 className="text-sm font-medium">
-          <T>Daily planner</T>
+          <T>Workbench</T>
         </h1>
       </WorkspacePageHeader>
       <Planner desktop />

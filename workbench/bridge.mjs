@@ -6,6 +6,7 @@ import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
 import { connectors } from "./connectors.mjs";
 import { projects } from "./projects.mjs";
+import { askAssistant } from "./assistant.mjs";
 export const origin = "http://127.0.0.1:47329";
 const origins = new Set([origin, "t3code://app", "t3code-dev://app"]);
 const media = {
@@ -75,10 +76,32 @@ export function validPlan(p) {
     )
   );
 }
+export function calendarDraft(task) {
+  const start = new Date(task.date + "T" + (task.time || "12:00") + ":00Z");
+  const end = new Date(start.getTime() + (task.time ? 15 : 24 * 60) * 60000);
+  // Floating local times keep the selected wall clock time in the Calendar editor.
+  const format = (d) =>
+    d
+      .toISOString()
+      .replace(/[-:]/g, "")
+      .slice(0, task.time ? 15 : 8);
+  const url = new URL("https://calendar.google.com/calendar/render");
+  url.search = new URLSearchParams({
+    action: "TEMPLATE",
+    text: "Personal reminder",
+    details: task.text,
+    dates: format(start) + "/" + format(end),
+    trp: "false",
+    visibility: "private",
+  });
+  return url.href;
+}
+
 export function createBridge({
   home,
   token,
   send = sendTask,
+  advise = askAssistant,
   sync = connectors(),
   open = (url) => call("/usr/bin/open", [url]),
 }) {
@@ -103,6 +126,7 @@ export function createBridge({
     lastSync = 0,
     loading;
   const sent = new Set();
+  let planning = false;
   return NodeHttp.createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -160,6 +184,42 @@ export function createBridge({
         NodeFS.renameSync(saved + ".tmp", saved);
         state = next;
         return reply(200, next);
+      }
+      if (path === "/calendar") {
+        const task = state.plan.blocks.find((b) => b.id === input.id && b.kind === "reminder");
+        if (!task || input.revision !== state.revision)
+          return fail(409, "Reminder changed. Refresh and review it first.");
+        await open(calendarDraft(task));
+        return reply(200, { ok: true });
+      }
+      if (path === "/dot") {
+        // Never pass the brief in a URL. It stays on the clipboard for review.
+        try {
+          await open(input.web === true ? "https://chatgpt.com/dots" : "codex://dots");
+        } catch {
+          await open("https://chatgpt.com/dots");
+        }
+        return reply(200, { ok: true });
+      }
+      if (path === "/assistant") {
+        if (
+          input.confirmed !== true ||
+          typeof input.text !== "string" ||
+          !input.text.trim() ||
+          input.text.length > 8000
+        )
+          return fail(400, "Review the brief before asking Astra.");
+        if (planning) return fail(409, "A briefing is already in progress.");
+        planning = true;
+        const abort = new AbortController();
+        res.once("close", () => abort.abort());
+        try {
+          return reply(200, await advise(input.text, abort.signal));
+        } catch {
+          return fail(503, "Could not finish the brief. Check Codex CLI and sign-in or try Dot.");
+        } finally {
+          planning = false;
+        }
       }
       if (path === "/connections") {
         if (!loading && (!links || Date.now() - lastSync > (input.force ? 10000 : 300000))) {
