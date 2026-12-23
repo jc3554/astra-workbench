@@ -389,7 +389,8 @@ function bootstrapTitlePlugin(): Plugin {
       // The same flag Vite exposes to the app as import.meta.env.DEV.
       development = !config.isProduction;
     },
-    transformIndexHtml(html) {
+    transformIndexHtml(html, context) {
+      if (context.path === "/astra.html") return html;
       const stageLabel = resolveWebAppStageLabel({
         hostedAppChannel: configuredHostedAppChannel,
         development,
@@ -563,7 +564,7 @@ export default defineConfig(({ command, mode }) => {
       sourcemap: buildSourcemap,
       ...(builtDev ? { watch: { exclude: rolldownWatchExclude } } : {}),
       rolldownOptions: {
-        input: ["index.html", "epub-preview.html"],
+        input: ["index.html", "epub-preview.html", "astra.html"],
         output: {
           // PDF.js resolves decoder modules and ICC data relative to wasmUrl.
           assetFileNames: (asset) =>

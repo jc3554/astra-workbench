@@ -82,8 +82,7 @@
     return `<div class="line item" data-id="${b.id}"><input aria-label="${pin ? "Acknowledge" : "Complete"} ${esc(b.text)}" type="checkbox" ${b.done ? "checked" : ""}><button class="text" title="Edit">${pin ? "<small>" + esc(nameOf(b.section)) + " · " + (b.time || "All day") + "</small>" : ""}${esc(b.text)}</button>${pin ? "" : `<button class="move" data-step="-1" aria-label="Move up" ${index ? "" : "disabled"}>↑</button><button class="move" data-step="1" aria-label="Move down" ${index + 1 === list.length ? "disabled" : ""}>↓</button>`}</div>`;
   }
   const drafts = new Map();
-  $("groups").oninput = (e) =>
-    drafts.set(day + e.target.form.dataset.group, e.target.value);
+  $("groups").oninput = (e) => drafts.set(day + e.target.form.dataset.group, e.target.value);
   function draw() {
     $("day").value = day;
     $("dateTitle").textContent = noon(day).toLocaleDateString(undefined, {
@@ -93,17 +92,13 @@
       year: "numeric",
     });
     $("dayTitle").textContent = day === today() ? "My day" : "Daily plan";
-    const goals = plan.blocks.filter(
-      (b) => b.date === day && b.kind === "goal",
-    );
+    const goals = plan.blocks.filter((b) => b.date === day && b.kind === "goal");
     const done = goals.filter((b) => b.done).length;
     $("score").textContent = done + " of " + goals.length + " completed";
     $("progress").max = goals.length || 1;
     $("progress").value = done;
     $("badge").textContent =
-      plan.blocks.filter(
-        (b) => b.date === today() && !b.done && b.kind === "goal",
-      ).length || "";
+      plan.blocks.filter((b) => b.date === today() && !b.done && b.kind === "goal").length || "";
     $("groups").innerHTML = plan.sections
       .map((s, i) => {
         const entries = goals.filter((b) => b.section === s.id);
@@ -113,8 +108,7 @@
     const pins = plan.blocks
       .filter((b) => b.date === day && b.kind === "reminder")
       .sort((a, b) => a.time.localeCompare(b.time));
-    $("pins").innerHTML =
-      pins.map(item).join("") || "<p>What do you want to remember?</p>";
+    $("pins").innerHTML = pins.map(item).join("") || "<p>What do you want to remember?</p>";
     due();
   }
   $("groups").onsubmit = (e) => {
@@ -142,9 +136,7 @@
       update((p) => (p.blocks.find((x) => x.id === b.id).done = el.checked));
     else if (el.dataset.step) {
       const sibling =
-        Number(el.dataset.step) > 0
-          ? row.nextElementSibling
-          : row.previousElementSibling;
+        Number(el.dataset.step) > 0 ? row.nextElementSibling : row.previousElementSibling;
       update(({ blocks }) => {
         const i = blocks.findIndex((x) => x.id === b.id),
           j = blocks.findIndex((x) => x.id === sibling.dataset.id);
@@ -176,12 +168,9 @@
     const { kind, b } = editing;
     if (
       kind === "section" &&
-      (plan.sections.length === 1 ||
-        plan.blocks.some((x) => x.section === b.id))
+      (plan.sections.length === 1 || plan.blocks.some((x) => x.section === b.id))
     )
-      return alert(
-        "Keep at least one section. Move or delete its entries across all dates first.",
-      );
+      return alert("Keep at least one section. Move or delete its entries across all dates first.");
     if (!confirm("Delete this " + kind + "?")) return;
     if (
       update((p) => {
@@ -199,9 +188,7 @@
     const section = kind === "section";
     if (
       section &&
-      plan.sections.some(
-        (s) => s.id !== b?.id && s.name.toLowerCase() === text.toLowerCase(),
-      )
+      plan.sections.some((s) => s.id !== b?.id && s.name.toLowerCase() === text.toLowerCase())
     )
       return alert("That section already exists.");
     const record = section
@@ -213,11 +200,7 @@
           date: $("when").value,
           time: $("clock").value,
         };
-    if (
-      b &&
-      kind === "reminder" &&
-      (b.date !== record.date || b.time !== record.time)
-    )
+    if (b && kind === "reminder" && (b.date !== record.date || b.time !== record.time))
       record.done = false;
     if (
       update((p) => {
@@ -235,16 +218,9 @@
     const now = new Date(),
       time = now.toTimeString().slice(0, 5);
     const due = plan.blocks.filter(
-      (b) =>
-        b.date === today() &&
-        b.kind === "reminder" &&
-        b.time &&
-        b.time <= time &&
-        !b.done,
+      (b) => b.date === today() && b.kind === "reminder" && b.time && b.time <= time && !b.done,
     );
-    const signature = JSON.stringify(
-      due.map((b) => [b.id, b.date, b.time, b.text]),
-    );
+    const signature = JSON.stringify(due.map((b) => [b.id, b.date, b.time, b.text]));
     $("alertBar").dataset.signature = signature;
     $("alertBar").hidden = !due.length || signature === reviewed;
     $("readAlert").textContent = due.length
@@ -264,11 +240,7 @@
   let last = today();
   setInterval(() => {
     if (last !== today()) {
-      if (
-        day === last &&
-        !$("planner").contains(document.activeElement) &&
-        !$("editor").open
-      )
+      if (day === last && !$("planner").contains(document.activeElement) && !$("editor").open)
         go(today());
       last = today();
     }
@@ -291,14 +263,11 @@
       if (!v) throw Error("Invalid planner data");
     }
     requireValid(
-      incoming.version === 1 &&
-        Array.isArray(incoming.sections) &&
-        Array.isArray(incoming.blocks),
+      incoming.version === 1 && Array.isArray(incoming.sections) && Array.isArray(incoming.blocks),
     );
     for (const { id: key, name } of incoming.sections) {
       requireValid(id(key) && text(name));
-      if (!next.sections.some((s) => s.id === key))
-        next.sections.push({ id: key, name });
+      if (!next.sections.some((s) => s.id === key)) next.sections.push({ id: key, name });
     }
     const ids = new Set(next.blocks.map((b) => b.id));
     for (const {
@@ -320,8 +289,7 @@
           typeof done === "boolean" &&
           id(source) &&
           typeof time === "string" &&
-          (!time ||
-            (kind === "reminder" && /^([01]\d|2[0-3]):[0-5]\d$/.test(time))),
+          (!time || (kind === "reminder" && /^([01]\d|2[0-3]):[0-5]\d$/.test(time))),
       );
       if (!ids.has(key))
         next.blocks.push({
@@ -348,20 +316,12 @@
       const n = next.blocks.length - plan.blocks.length,
         m = next.sections.length - plan.sections.length;
       if (
-        confirm(
-          "Add " +
-            n +
-            " entries and " +
-            m +
-            " sections? Existing IDs will be kept.",
-        ) &&
+        confirm("Add " + n + " entries and " + m + " sections? Existing IDs will be kept.") &&
         save(next)
       )
-        $("transfer").textContent =
-          "Added " + n + " entries and " + m + " sections.";
+        $("transfer").textContent = "Added " + n + " entries and " + m + " sections.";
     } catch {
-      $("transfer").textContent =
-        "Invalid Astra planner file. No entries imported.";
+      $("transfer").textContent = "Invalid Astra planner file. No entries imported.";
     }
   };
   window.addEventListener("storage", (e) => {

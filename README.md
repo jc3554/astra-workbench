@@ -1,37 +1,35 @@
 # Astra Workbench
 
-An unofficial desktop companion prototype in a source fork of [T3 Code](https://github.com/pingdotgg/t3code). Independent of T3 Tools, Inc. This project is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.
+Unofficial local planner built on the [T3 Code source](https://github.com/pingdotgg/t3code). This project is independent of T3 Tools, Inc. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc. The custom frontend is for local development. See the [license](LICENSE) and [trademark policy](TRADEMARK.md) before distributing any derivative build.
 
-## Try the prototype
+## Open the planner
 
-On macOS with Node 22.21 or newer and an existing local T3 Code installation, double-click [Launch.command](workbench/Launch.command) in Finder, or run `node workbench/start.mjs`. Keep the terminal open for live updates. Stop with Control-C. For a single snapshot without opening a browser, run `node workbench/start.mjs --once`.
+On macOS, use a local T3 desktop installation with the matching frontend version and the T3 CLI at `~/.t3/bin/t3`. For a new checkout follow the [development guide](docs/operations/00_development.md) to install Vite+ and dependencies. Run these commands from the repository root.
 
-The launcher opens a local dashboard. Select a session, inspect its latest run and Git workspace, then open the session in the registered desktop app. The browser may ask before opening the link. Use Preferences to define shared conventions. Each project's notes and assistant excerpts travel together when you copy a brief into another chat. Review the brief before sharing.
-
-## Data boundary
-
-- Reads the local v2 T3 session database in read-only mode. Set T3CODE_HOME to select another base directory. The schema is version-dependent. External provider histories and remote environments are outside this prototype.
-- Every 15 seconds, writes a private snapshot under `~/.astra-workbench` including archived session metadata, workspace paths and up to 520 characters of the latest completed assistant message per session. No server or model calls. Stop the launcher and remove that directory to erase the snapshot.
-- Design, communication and engineering preferences and project notes are stored in this browser's local storage. Clear the fields to remove them. Use the same browser and file location to keep them.
-- A completed run doesn't imply a finished project. Git status shows current local files, including changes by other tools. Scratch sessions are grouped by workspace path. No modifications to the installed app or automatic messages to agents.
-
-Only the companion in [workbench](workbench) is intended to run from this branch. The rest of this checkout is upstream source for development, not a rebranded desktop distribution. See [license](LICENSE) and [trademark policy](TRADEMARK.md).
-
-## Daily planner
-
-Select **Daily planner** and press Enter in a section to add a goal. Click a goal to edit it, change its date or move it to a different section. Click a section name to rename it across dates. Add all-day notes or timed reminders under **Keep in mind**. Times use the local clock. In-app notices work while the page is running. Browser suspension may delay them. No background notifications are scheduled.
-
-Planner data lives separately in browser storage under `astra.planner.v1`. It stays out of session briefs and the T3 database. **Planner data** exports all dates in plaintext. Keep that file private. Import accepts the same format, adds unseen IDs, and leaves matching IDs unchanged.
-
-A connector can generate this version 1 document. Use stable identifiers of up to 100 letters, digits, underscores or hyphens. Dates represent local days. Only reminders may have a time, in 24-hour HH:mm format. Text is limited to 500 characters.
-
-```json
-{
-  "version": 1,
-  "sections": [{"id":"school","name":"School"}],
-  "blocks": [
-    {"id":"example-1","kind":"goal","section":"school","date":"2026-12-23","time":"","text":"Review lecture notes","done":false,"source":"local"},
-    {"id":"example-2","kind":"reminder","section":"school","date":"2026-12-23","time":"14:30","text":"Library closes early","done":false,"source":"local"}
-  ]
-}
+```sh
+(cd apps/web && vp build)
+node workbench/install.mjs
+node workbench/start.mjs
 ```
+
+After installation, double-click [Launch.command](workbench/Launch.command) in Finder. Keep its terminal running for local updates. Stop it with Control-C. The same planner runs in two places.
+
+- **Browser** opens through the launcher with a temporary local access key. Keep the launch URL private.
+- **T3 desktop** uses the planner in the sidebar. Save drafts, choose **View → Use Custom Frontend…**, select `~/.astra-workbench/desktop`, then choose **Trust and Use** only for a checkout you trust. This reloads the window. The frontend has access to your connected environments. Return to the bundled UI through the same menu. See the [custom frontend guide](docs/user/custom-frontends.md).
+
+## Plan and delegate
+
+Type a goal under a section and press Enter. Select any entry to edit its date, section or text. Click a section name to rename it across dates. Pin all-day notes or set a time under **Keep in mind**. Alerts use local time and appear while the planner is open. They are not background notifications.
+
+**From your projects** offers one suggestion per open, unsettled T3 session. Rules consider pending input, failed runs, unfinished plan steps and local Git status. Generic follow-ups are suggestions, not verified project requirements. Add an item to the day, dismiss it, or choose **Run agent**. Review the message, destination, model and permissions before **Send to agent**. The existing T3 thread receives that message as a new turn with its existing permissions, which may include full access. Sending can consume model credits. Busy threads and pending questions are blocked. Check the thread before retrying an unconfirmed send. Completing a run never checks off a goal automatically.
+
+**Sessions** shows the last assistant excerpt, run status and Git diagnostics. A ChatGPT link uses the native Codex thread UUID. Claude links require an existing desktop mapping for the CLI session. Antigravity and unmapped sessions offer a provider resume command where possible. A T3-managed provider profile can be separate from a personal CLI profile. An ID alone does not guarantee access in a different installation. T3 links are labeled separately. The optional Codex Terminal action uses `~/.local/bin/codex` and opens an interactive resume without sending a message.
+
+## Local data and connections
+
+- The launcher binds only to `127.0.0.1:47329`. An independent reader takes a read-only snapshot of local T3 v2 session data every 15 seconds. This depends on T3's schema. Local snapshots include workspace paths, session IDs, archived metadata, a pending plan step and excerpts of up to 520 characters. Claude desktop metadata is used to match CLI IDs. No external chat histories are imported.
+- The browser and desktop share plaintext planner data in `~/.astra-workbench/daily.json`. Export covers all dates. Import merges unseen IDs from planner v1 JSON. The earlier browser-only planner is still available under **Sessions → Mission control & project memory**. Export there and import in the new planner to transfer existing entries. Previous preferences and notes remain in that browser profile.
+- Connection settings are optional environment variables for the launcher. Keep secrets outside Git. **Notion** reads the latest 100 pages of one shared data source with `NOTION_TOKEN` and `NOTION_DATA_SOURCE_ID`. It uses common done statuses and checkboxes to exclude finished tasks. Verify custom statuses in your workspace. **WHOOP** uses `WHOOP_ACCESS_TOKEN` with read:recovery and read:sleep to show the latest scored recovery and non-nap sleep from the last seven results. Refresh expired tokens manually. See [Notion setup](https://developers.notion.com/guides/notion-api/quick-start) and [WHOOP OAuth](https://developer.whoop.com/docs/developing/oauth/).
+- Connections refresh while the planner is visible. There is no upstream writeback or automatic submission to agents. A Notion title persists when you add it to your day. Health data stays in memory. Restart without the variables to disconnect.
+
+Run `node --test workbench/bridge.test.mjs` for adapter, session and dispatch checks using synthetic inputs.

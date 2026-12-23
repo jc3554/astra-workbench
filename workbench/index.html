@@ -295,19 +295,11 @@
     }
   </style>
   <header>
-    <svg
-      width="36"
-      height="36"
-      viewBox="0 0 40 40"
-      fill="none"
-      stroke="#84edd0"
-      stroke-width="1.6"
-    >
+    <svg width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="#84edd0" stroke-width="1.6">
       <ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(-42 20 20)" />
       <ellipse cx="20" cy="20" rx="19" ry="8" transform="rotate(42 20 20)" />
       <circle cx="20" cy="20" r="4" fill="#84edd0" /></svg
-    ><b>Astra</b><span class="tag">Workbench</span
-    ><small id="sync" class="push">Connecting…</small
+    ><b>Astra</b><span class="tag">Workbench</span><small id="sync" class="push">Connecting…</small
     ><button onclick="prefs.showModal()">Preferences</button>
   </header>
 
@@ -331,8 +323,7 @@
             aria-label="Planner date"
             min="0001-01-01"
             max="9999-12-31"
-          /><button aria-label="Next day" id="forward">›</button
-          ><button id="today">Today</button>
+          /><button aria-label="Next day" id="forward">›</button><button id="today">Today</button>
         </div>
       </div>
       <div class="grid">
@@ -354,15 +345,13 @@
             <div id="pins"></div>
             <button id="addPin">＋ Reminder</button>
             <p class="sub">
-              All-day notes stay pinned here. Timed reminders appear in Astra
-              while it’s open.
+              All-day notes stay pinned here. Timed reminders appear in Astra while it’s open.
             </p>
           </div>
           <details class="panel">
             <summary>Planner data</summary>
             <p class="sub">
-              Saved in this browser. Export all dates or merge new entries from
-              an Astra JSON file.
+              Saved in this browser. Export all dates or merge new entries from an Astra JSON file.
             </p>
             <button id="download">Export JSON</button>
             <button id="upload">Import JSON</button
@@ -378,12 +367,7 @@
           <h1>Mission control</h1>
           <div class="sub" id="brief"></div>
         </div>
-        <select
-          style="max-width: 100%"
-          class="push"
-          aria-label="Project"
-          id="project"
-        >
+        <select style="max-width: 100%" class="push" aria-label="Project" id="project">
           <option value="">All projects</option>
         </select>
       </div>
@@ -393,8 +377,7 @@
           <div class="line">
             <h2>Sessions</h2>
             <label class="push"
-              ><input type="checkbox" style="width: auto" id="archive" />
-              Include archived</label
+              ><input type="checkbox" style="width: auto" id="archive" /> Include archived</label
             >
           </div>
           <nav>
@@ -420,25 +403,16 @@
   <dialog id="editor">
     <form id="editForm">
       <h2 id="editTitle"></h2>
-      <label
-        >Text<input id="entry" required maxlength="500" autocomplete="off"
-      /></label>
+      <label>Text<input id="entry" required maxlength="500" autocomplete="off" /></label>
       <div id="entryOptions">
         <label
           >Section
           <select id="area"></select
         ></label>
         <label
-          >Date<input
-            id="when"
-            type="date"
-            required
-            min="0001-01-01"
-            max="9999-12-31"
+          >Date<input id="when" type="date" required min="0001-01-01" max="9999-12-31"
         /></label>
-        <label id="clockLabel"
-          >Time (optional)<input id="clock" type="time"
-        /></label>
+        <label id="clockLabel">Time (optional)<input id="clock" type="time" /></label>
       </div>
       <div class="line">
         <button id="remove" type="button" class="quiet warn">Delete</button
@@ -451,10 +425,7 @@
   <dialog id="prefs">
     <form method="dialog">
       <h2>Shared preferences</h2>
-      <p>
-        Included in every copied project brief. Saved in this browser on this
-        device.
-      </p>
+      <p>Included in every copied project brief. Saved in this browser on this device.</p>
       <label
         >Design language<textarea
           id="design"
@@ -475,8 +446,7 @@
   </dialog>
   <script>
     const $ = (id) => document.getElementById(id);
-    const esc = (s) =>
-      String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
     const fields = ["design", "voice", "rules"];
     function bind(el, key) {
       el.value = localStorage.getItem(key) || "";
@@ -494,10 +464,8 @@
       visible = [],
       current;
     function state(t) {
-      if (t.pending || ["failed", "error"].includes(t.status))
-        return "Needs attention";
-      if (["running", "queued", "starting"].includes(t.status))
-        return "Running";
+      if (t.pending || ["failed", "error"].includes(t.status)) return "Needs attention";
+      if (["running", "queued", "starting"].includes(t.status)) return "Running";
       return t.settled ? "Settled" : "Idle";
     }
     function render() {
@@ -514,9 +482,7 @@
         d.setDate(d.getDate() - 6 + i);
         return {
           day: d.toLocaleDateString(undefined, { weekday: "short" }),
-          n: runs.filter(
-            (r) => new Date(r.time).toDateString() === d.toDateString(),
-          ).length,
+          n: runs.filter((r) => new Date(r.time).toDateString() === d.toDateString()).length,
         };
       });
       const max = Math.max(1, ...days.map((d) => d.n));
@@ -528,13 +494,7 @@
         ]
           .map(
             ([k, v, c]) =>
-              '<div class="stat"><small>' +
-              k +
-              '</small><b class="' +
-              c +
-              '">' +
-              v +
-              "</b></div>",
+              '<div class="stat"><small>' + k + '</small><b class="' + c + '">' + v + "</b></div>",
           )
           .join("") +
         '<div class="chart"><small>Agent runs · Last 7 days</small><div class="bars">' +
@@ -585,7 +545,9 @@
       const g = data.git[t.folder || t.root];
       current = rows.filter((r) => r.root === t.root);
       const html = `<span class="tag green">Session inspector</span><h2>${esc(t.title)}</h2><small>${esc(t.model)} · Last run ${esc(t.status || "unavailable")}</small>
- <a class="primary" href="${esc(t.link)}">Open session in T3 Code ↗</a>
+ ${t.target?.url ? `<a class="primary" href="${esc(t.target.url)}">Open in ${esc(t.target.app)} ↗</a>` : ""}
+ ${t.target ? `<details><summary>${esc(t.target.app)} resume command</summary><code>${esc(t.target.resume)}</code><p>Use the same provider profile and workspace.</p></details>` : ""}
+ <a style="display:inline-block;margin-top:10px" href="${esc(t.link)}">View T3 thread ↗</a>
  <article><h3>Diagnostics</h3><p>${g ? esc(g.branch) + "<br>" + g.changed + " changed · " + g.conflicts + " conflicts" : "Git status unavailable"}</p><small>${esc(t.folder || t.root)}</small></article>
  <h3>Project memory</h3><small>Latest assistant excerpts · ${current.length} sessions</small>
  ${current.map((r) => `<details ${r === t ? "open" : ""}><summary>${esc(r.title)}</summary><p>${esc(r.note || "No completed message yet.")}</p></details>`).join("")}
@@ -603,9 +565,7 @@
             t.project,
             ...fields.map((k) => k + ": " + $(k).value),
             "Decisions: " + $("notes").value,
-            ...current.map(
-              (r) => r.title + " (" + state(r) + ")\n" + (r.note || ""),
-            ),
+            ...current.map((r) => r.title + " (" + state(r) + ")\n" + (r.note || "")),
           ].join("\n\n");
           try {
             await navigator.clipboard.writeText(text);
@@ -621,8 +581,7 @@
       render();
       if (innerWidth <= 820) $("detail").scrollIntoView();
     }
-    for (const id of ["project", "archive", "filter", "query"])
-      $(id).oninput = render;
+    for (const id of ["project", "archive", "filter", "query"]) $(id).oninput = render;
     window.receive = (d) => {
       data = d;
       const prior = $("project").value;
@@ -630,8 +589,7 @@
         '<option value="">All projects</option>' +
         Array.from(
           new Map(d.rows.map((t) => [t.root, t.project])),
-          ([path, name]) =>
-            '<option value="' + esc(path) + '">' + esc(name) + "</option>",
+          ([path, name]) => '<option value="' + esc(path) + '">' + esc(name) + "</option>",
         ).join("");
       $("project").value = prior;
       render();
