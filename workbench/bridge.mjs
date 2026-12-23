@@ -131,8 +131,11 @@ export function createBridge({
         res.writeHead(200, { "Content-Type": media[NodePath.extname(path)] });
         return res.end(file);
       }
-      if (!origins.has(req.headers.origin)) return fail(403, "Origin denied");
-      res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
+      // T3's production Electron window removes its synthetic Origin and Sec-Fetch-*.
+      // Keep the explicit desktop CORS response and require the launch token on every POST.
+      const caller = req.headers.origin ?? "t3code://app";
+      if (!origins.has(caller)) return fail(403, "Origin denied");
+      res.setHeader("Access-Control-Allow-Origin", caller);
       res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
       res.setHeader("Access-Control-Allow-Methods", "POST");
       if (req.method === "OPTIONS") {
