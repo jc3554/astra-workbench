@@ -1,0 +1,186 @@
+[hidden] {
+  display: none !important;
+}
+#tabs {
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+  gap: 22px;
+}
+#tabs button {
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  border-radius: 0;
+  color: var(--dim);
+  padding: 14px 0;
+}
+#tabs .active {
+  color: var(--mint);
+  border-color: var(--mint);
+}
+#badge {
+  font-size: 12px;
+  color: var(--mint);
+}
+#planner .hero {
+  flex-wrap: wrap;
+}
+.dates {
+  gap: 6px;
+}
+.dates input {
+  width: auto;
+  min-width: 0;
+}
+#planner .grid {
+  margin-top: 4px;
+  gap: 4vw;
+}
+#planner .grid > section {
+  min-width: 0;
+}
+#planner .panel {
+  margin-bottom: 16px;
+}
+#planner progress {
+  width: 100%;
+  height: 7px;
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0 20px;
+}
+progress::-webkit-progress-bar {
+  background: var(--line);
+}
+progress::-webkit-progress-value {
+  background: var(--mint);
+}
+#planner .group {
+  margin-bottom: 22px;
+}
+.group .heading {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+}
+.group .heading:before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  flex: none;
+  background: var(--tint);
+  border-radius: 3px;
+}
+.group button,
+.item button {
+  padding: 6px 0;
+  text-align: left;
+  border: none;
+  background: none;
+  overflow-wrap: anywhere;
+}
+.group button:hover,
+.item button:hover {
+  color: var(--mint);
+}
+.heading button {
+  font-weight: 600;
+  font-size: 16px;
+}
+.item {
+  padding: 6px 0;
+  gap: 10px;
+  border-bottom: 1px solid #ffffff0c;
+}
+.item input {
+  accent-color: var(--mint);
+  width: 17px;
+  height: 17px;
+  flex: none;
+  margin: 0;
+  cursor: pointer;
+}
+.item input:checked + button {
+  text-decoration: line-through;
+  color: var(--dim);
+}
+.item .text {
+  flex: 1;
+  min-width: 0;
+}
+.item .move {
+  padding: 5px 7px;
+  color: var(--dim);
+}
+.item button:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+.quick {
+  margin-top: 6px;
+}
+.quick input {
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 8px 0;
+}
+.quick input:focus {
+  padding-left: 8px;
+}
+.quick button {
+  color: var(--dim);
+  padding: 4px 8px;
+}
+#area {
+  max-width: 100%;
+}
+.pins {
+  background: linear-gradient(125deg, #28241f, #1c1b1b);
+  border-color: #443831;
+}
+.pins .tag,
+.pins small {
+  color: #f5c68a;
+}
+#pins {
+  margin: 12px 0;
+}
+#pins small {
+  display: block;
+  font-size: 12px;
+}
+#alertBar {
+  position: fixed;
+  bottom: 20px;
+  left: 5%;
+  right: 5%;
+  text-align: center;
+  pointer-events: none;
+}
+#readAlert {
+  pointer-events: auto;
+  max-width: 500px;
+  width: 100%;
+  background: #ffe4b3;
+  color: #302315;
+  overflow-wrap: anywhere;
+  box-shadow: 0 8px 25px #0007;
+}
+@media (max-width: 820px) {
+  .dates {
+    margin: 12px 0 0;
+  }
+  .dates button {
+    padding: 8px 10px;
+  }
+  #planner .grid > section:last-child {
+    grid-row: 1;
+  }
+  #planner .grid {
+    gap: 10px;
+  }
+  #planner .hero {
+    padding: 18px 0 8px;
+  }
+}

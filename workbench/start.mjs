@@ -110,7 +110,8 @@ function refresh() {
     if (process.argv.includes("--once")) process.exitCode = 1;
   }
 }
-publish("index.html", readFileSync(new URL("./index.html", import.meta.url)));
+for (const file of ["planner.css", "planner.js", "index.html"])
+  publish(file, readFileSync(new URL(file, import.meta.url)));
 refresh();
 if (!process.argv.includes("--once")) {
   if (process.platform === "darwin")

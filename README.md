@@ -16,3 +16,22 @@ The launcher opens a local dashboard. Select a session, inspect its latest run a
 - A completed run doesn't imply a finished project. Git status shows current local files, including changes by other tools. Scratch sessions are grouped by workspace path. No modifications to the installed app or automatic messages to agents.
 
 Only the companion in [workbench](workbench) is intended to run from this branch. The rest of this checkout is upstream source for development, not a rebranded desktop distribution. See [license](LICENSE) and [trademark policy](TRADEMARK.md).
+
+## Daily planner
+
+Select **Daily planner** and press Enter in a section to add a goal. Click a goal to edit it, change its date or move it to a different section. Click a section name to rename it across dates. Add all-day notes or timed reminders under **Keep in mind**. Times use the local clock. In-app notices work while the page is running. Browser suspension may delay them. No background notifications are scheduled.
+
+Planner data lives separately in browser storage under `astra.planner.v1`. It stays out of session briefs and the T3 database. **Planner data** exports all dates in plaintext. Keep that file private. Import accepts the same format, adds unseen IDs, and leaves matching IDs unchanged.
+
+A connector can generate this version 1 document. Use stable identifiers of up to 100 letters, digits, underscores or hyphens. Dates represent local days. Only reminders may have a time, in 24-hour HH:mm format. Text is limited to 500 characters.
+
+```json
+{
+  "version": 1,
+  "sections": [{"id":"school","name":"School"}],
+  "blocks": [
+    {"id":"example-1","kind":"goal","section":"school","date":"2026-12-23","time":"","text":"Review lecture notes","done":false,"source":"local"},
+    {"id":"example-2","kind":"reminder","section":"school","date":"2026-12-23","time":"14:30","text":"Library closes early","done":false,"source":"local"}
+  ]
+}
+```

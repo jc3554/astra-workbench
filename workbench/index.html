@@ -4,7 +4,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; script-src 'self' file: 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    content="default-src 'none'; script-src 'self' file: 'unsafe-inline'; style-src 'self' file: 'unsafe-inline'; base-uri 'none'; form-action 'none'"
   />
   <title>Astra · Workbench</title>
   <style>
@@ -310,50 +310,144 @@
     ><small id="sync" class="push">Connecting…</small
     ><button onclick="prefs.showModal()">Preferences</button>
   </header>
+
+  <link rel="stylesheet" href="./planner.css" />
   <main>
-    <div class="line hero">
-      <div>
-        <h1>Mission control</h1>
-        <div class="sub" id="brief"></div>
-      </div>
-      <select
-        style="max-width: 100%"
-        class="push"
-        aria-label="Project"
-        id="project"
-      >
-        <option value="">All projects</option>
-      </select>
-    </div>
-    <div class="panel stats" id="metrics"></div>
-    <div class="grid">
-      <section>
-        <div class="line">
-          <h2>Sessions</h2>
-          <label class="push"
-            ><input type="checkbox" style="width: auto" id="archive" /> Include
-            archived</label
-          >
+    <nav id="tabs" aria-label="Workspace">
+      <button id="missionTab">Mission control</button
+      ><button id="dayTab">Daily planner <span id="badge"></span></button>
+    </nav>
+    <section id="planner" hidden>
+      <div class="line hero">
+        <div>
+          <div class="tag green" id="dateTitle"></div>
+          <h1 id="dayTitle"></h1>
         </div>
-        <nav>
-          <input
-            type="search"
-            id="query"
-            aria-label="Search"
-            placeholder="Search sessions, agents, updates…"
-          /><select id="filter" aria-label="Status">
-            <option value="">All states</option>
-            <option>Running</option>
-            <option>Needs attention</option>
-            <option>Idle</option>
-            <option>Settled</option>
-          </select>
-        </nav>
-        <div id="list"></div>
-      </section>
-      <aside id="detail">Select a session to inspect its project.</aside>
-    </div>
+        <div class="line push dates">
+          <button aria-label="Previous day" id="back">‹</button
+          ><input
+            type="date"
+            id="day"
+            aria-label="Planner date"
+            min="0001-01-01"
+            max="9999-12-31"
+          /><button aria-label="Next day" id="forward">›</button
+          ><button id="today">Today</button>
+        </div>
+      </div>
+      <div class="grid">
+        <section>
+          <div class="line">
+            <h2>Daily goals</h2>
+            <small id="score" class="push"></small>
+          </div>
+          <progress id="progress" aria-label="Daily goal completion"></progress>
+          <div id="groups"></div>
+          <button id="addSection" class="quiet">＋ New section</button>
+        </section>
+        <section>
+          <div class="panel pins">
+            <div class="line">
+              <h2>Keep in mind</h2>
+              <span class="push tag">Reminders</span>
+            </div>
+            <div id="pins"></div>
+            <button id="addPin">＋ Reminder</button>
+            <p class="sub">
+              All-day notes stay pinned here. Timed reminders appear in Astra
+              while it’s open.
+            </p>
+          </div>
+          <details class="panel">
+            <summary>Planner data</summary>
+            <p class="sub">
+              Saved in this browser. Export all dates or merge new entries from
+              an Astra JSON file.
+            </p>
+            <button id="download">Export JSON</button>
+            <button id="upload">Import JSON</button
+            ><input type="file" accept=".json" hidden id="jsonFile" />
+            <p id="transfer" role="status"></p>
+          </details>
+        </section>
+      </div>
+    </section>
+    <section id="mission">
+      <div class="line hero">
+        <div>
+          <h1>Mission control</h1>
+          <div class="sub" id="brief"></div>
+        </div>
+        <select
+          style="max-width: 100%"
+          class="push"
+          aria-label="Project"
+          id="project"
+        >
+          <option value="">All projects</option>
+        </select>
+      </div>
+      <div class="panel stats" id="metrics"></div>
+      <div class="grid">
+        <section>
+          <div class="line">
+            <h2>Sessions</h2>
+            <label class="push"
+              ><input type="checkbox" style="width: auto" id="archive" />
+              Include archived</label
+            >
+          </div>
+          <nav>
+            <input
+              type="search"
+              id="query"
+              aria-label="Search"
+              placeholder="Search sessions, agents, updates…"
+            /><select id="filter" aria-label="Status">
+              <option value="">All states</option>
+              <option>Running</option>
+              <option>Needs attention</option>
+              <option>Idle</option>
+              <option>Settled</option>
+            </select>
+          </nav>
+          <div id="list"></div>
+        </section>
+        <aside id="detail">Select a session to inspect its project.</aside>
+      </div>
+    </section>
   </main>
+  <dialog id="editor">
+    <form id="editForm">
+      <h2 id="editTitle"></h2>
+      <label
+        >Text<input id="entry" required maxlength="500" autocomplete="off"
+      /></label>
+      <div id="entryOptions">
+        <label
+          >Section
+          <select id="area"></select
+        ></label>
+        <label
+          >Date<input
+            id="when"
+            type="date"
+            required
+            min="0001-01-01"
+            max="9999-12-31"
+        /></label>
+        <label id="clockLabel"
+          >Time (optional)<input id="clock" type="time"
+        /></label>
+      </div>
+      <div class="line">
+        <button id="remove" type="button" class="quiet warn">Delete</button
+        ><button type="button" class="push" id="cancel">Cancel</button
+        ><button class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+  <div hidden id="alertBar" role="alert"><button id="readAlert"></button></div>
   <dialog id="prefs">
     <form method="dialog">
       <h2>Shared preferences</h2>
@@ -557,4 +651,5 @@
     load();
     setInterval(load, 15000);
   </script>
+  <script src="./planner.js"></script>
 </html>
